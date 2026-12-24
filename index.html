@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#06061c">
+<title>Neon Runner 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Monoton&display=swap" rel="stylesheet">
+<style>
+:root{--c:#00f0ff;--v:#8a4bff;--m:#ff2bd6}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#06061c;color:#fff;font-family:'Chakra Petch',system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));opacity:0;visibility:hidden;transform:scale(1.06);transition:.35s}
+.screen.on{opacity:1;visibility:visible;transform:none}
+#loading{background:#06061c}
+#menu{align-items:flex-start;background:linear-gradient(90deg,#06061ce6 25%,transparent 65%)}
+.logo{font:400 clamp(30px,12vh,68px)/1.05 Monoton,cursive;text-shadow:0 0 6px var(--c),0 0 22px var(--c),0 0 46px var(--v);animation:hum 4s ease-in-out infinite}
+@keyframes hum{50%{text-shadow:0 0 6px var(--m),0 0 24px var(--m),0 0 50px var(--v)}}
+nav{display:grid;grid-template-columns:repeat(2,minmax(130px,180px));gap:8px}
+nav .big,nav .wide{grid-column:span 2}
+button{position:relative;overflow:hidden;min-height:40px;padding:6px 16px;font:700 15px 'Chakra Petch',system-ui,sans-serif;color:#e2fdff;border:2px solid transparent;background:linear-gradient(#10164a,#0a0e30) padding-box,linear-gradient(90deg,var(--c),var(--v),var(--m)) border-box;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);text-shadow:0 0 8px var(--c);transition:transform .1s,filter .1s}
+button:active{transform:scale(.94);filter:brightness(1.6)}
+button.big{min-height:52px;font-size:21px;color:#06061c;text-shadow:none;background:linear-gradient(90deg,var(--c),#b9a4ff,var(--m))}
+.ripple{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fff9;pointer-events:none;animation:rip .5s forwards}
+@keyframes rip{to{transform:scale(12);opacity:0}}
+.panel{display:flex;flex-direction:column;gap:8px;width:min(480px,100%);max-height:100%;overflow:auto;touch-action:pan-y;padding:16px;text-align:center;background:#0a0c2eee;border:1px solid #00f0ff88;box-shadow:0 0 34px #8a4bff66,inset 0 0 30px #00f0ff1c}
+#settings .panel{display:grid;grid-template-columns:1fr 1fr}
+#settings h2,#settings label,#rec,#settings [data-go]{grid-column:span 2}
+input{width:100%;accent-color:var(--m)}
+li{list-style-position:inside;font-size:18px}
+#hud{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;align-items:flex-start;gap:8px;pointer-events:none}
+.stat{min-width:90px;padding:3px 12px;font-size:12px;background:#0a0c2ecc;border-left:3px solid var(--c);box-shadow:0 0 14px #00f0ff33}
+.stat b{display:block;font-size:22px}
+#hud button{margin-left:auto;min-width:52px;pointer-events:auto}
+#power{position:absolute;top:58px;left:0;display:flex;gap:6px}
+#power span{padding:3px 10px;font-size:13px;background:#340a44dd;border:1px solid var(--m)}
+#flash{position:fixed;inset:0;opacity:0;pointer-events:none;background:radial-gradient(transparent 35%,#ff2bd6bb)}
+.bar{width:260px;height:8px;border:1px solid var(--c)}
+.bar i{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--c),var(--m))}
+#rotate{position:fixed;inset:0;z-index:9;display:none;place-items:center;padding:30px;text-align:center;font-size:22px;background:#06061cf5}
+@media (orientation:portrait) and (pointer:coarse){#rotate{display:grid}}
+@media (max-height:400px){button{min-height:34px;font-size:13px}button.big{min-height:42px;font-size:18px}.screen{gap:8px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="flash"></div>
+<section id="loading" class="screen on"><h1 class="logo">NEON RUNNER</h1><div class="bar"><i id="prog"></i></div><p id="msg">Loading your X Bot…</p><button id="retry" hidden>Retry</button></section>
+<section id="menu" class="screen">
+  <h1 class="logo">NEON<br>RUNNER</h1>
+  <nav>
+    <button class="big" data-act="start">Start game</button>
+    <button data-go="settings">Settings</button>
+    <button data-go="howto">How to play</button>
+    <button data-go="scores">High score</button>
+    <button data-act="sound" id="snd"></button>
+    <button class="gfx wide" data-act="gfx" style="font-size:14px;min-height:38px"></button>
+  </nav>
+  <p id="warn"></p>
+</section>
+<section id="settings" class="screen"><div class="panel"><h2>Settings</h2>
+  <button class="gfx" data-act="gfx"></button><button data-tog="music"></button><button data-tog="sfx"></button><button data-tog="vib"></button>
+  <p id="rec"></p>
+  <label>Camera sensitivity<input type="range" id="sens" min="1" max="10"></label>
+  <button data-go="menu">Back</button></div></section>
+<section id="howto" class="screen"><div class="panel"><h2>How to play</h2>
+  <p>Swipe left or right to change lane.<br>Swipe up to jump the low pink barriers.<br>Swipe down to slide under the cyan laser gates.<br>Steer around the tall pods.</p>
+  <p>Cyan orb: shield. Pink orb: coin magnet. Gold orb: double score.</p>
+  <button data-go="menu">Back</button></div></section>
+<section id="scores" class="screen"><div class="panel"><h2>High scores</h2><ol id="top"></ol><button data-go="menu">Back</button></div></section>
+<div id="hud" hidden><div class="stat">Score<b id="score">0</b></div><div class="stat">Coins<b id="coins">0</b></div><div class="stat">Best<b id="best">0</b></div><button data-act="pause" aria-label="Pause">II</button><div id="power"></div></div>
+<section id="pause" class="screen"><div class="panel"><h2>Paused</h2><button class="big" data-act="resume">Resume</button><button data-act="start">Restart</button><button data-act="home">Main menu</button></div></section>
+<section id="over" class="screen"><div class="panel"><h2>Game over</h2><p id="final"></p><button class="big" data-act="start">Play again</button><button data-act="home">Main menu</button></div></section>
+<div id="rotate">Turn your phone sideways to play</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
